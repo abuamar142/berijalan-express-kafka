@@ -1,0 +1,138 @@
+generator btc_client {
+  provider        = "prisma-client-js"
+  output          = "../generated/btc"
+  previewFeatures = ["fullTextSearchPostgres", "metrics"]
+  binaryTargets   = ["native", "linux-musl", "linux-musl-openssl-3.0.x"]
+}
+
+datasource btc_db {
+  provider = "postgresql"
+  url      = env("DATABASE_BTC_URL")
+}
+
+model mst_user {
+  id                 String    @id @default(uuid())
+  name               String?   @btc_db.VarChar(255)
+  username           String?   @unique @btc_db.VarChar(50)
+  password           String    @btc_db.VarChar(255)
+  email              String    @unique @btc_db.VarChar(255)
+  profile_image_path String?
+  role               UserRole  @default(USER)
+  is_otp             Boolean   @default(false)
+  created_at         DateTime  @default(now())
+  updated_at         DateTime  @updatedAt
+  deleted_at         DateTime?
+
+  otps         trn_otp[]
+  sessions     trn_session[]
+  booking      booking[]
+  mst_log_user mst_log_user[]
+
+  @@index([role])
+  @@index([deleted_at])
+  @@map("mst_users")
+}
+
+model trn_otp {
+  id         String    @id @default(uuid())
+  user_id    String
+  otp_code   String
+  send_to    String
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  deleted_at DateTime?
+
+  user mst_user @relation(fields: [user_id], references: [id])
+
+  @@index([user_id])
+  @@index([otp_code])
+  @@index([created_at])
+  @@map("trn_otps")
+}
+
+model trn_session {
+  id              String    @id @default(uuid())
+  user_id         String
+  access_token    String    @unique
+  refresh_token   String    @unique
+  device_id       String?
+  device_name     String?
+  device_location String?
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+  deleted_at      DateTime?
+
+  user mst_user @relation(fields: [user_id], references: [id])
+
+  @@index([user_id])
+  @@index([deleted_at])
+  @@map("trn_sessions")
+}
+
+model film {
+  id           String    @id @default(uuid())
+  room_id      String    @btc_db.VarChar(191)
+  title        String    @btc_db.VarChar(255)
+  description  String?   @btc_db.Text
+  poster_url   String?   @btc_db.VarChar(255)
+  show_date    DateTime  @btc_db.Timestamp()
+  ticket_price Int
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+  deleted_at   DateTime?
+
+  room    room      @relation(fields: [room_id], references: [id])
+  booking booking[]
+
+  @@map("films")
+}
+
+model room {
+  id         String    @id @default(uuid())
+  room_name  String    @btc_db.VarChar(100)
+  total_seat Int
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  deleted_at DateTime?
+
+  films film[]
+
+  @@map("rooms")
+}
+
+enum UserRole {
+  ADMIN
+  USER
+
+  @@map("UserRole")
+}
+
+model booking {
+  id          String    @id @default(uuid())
+  user_id     String    @btc_db.VarChar(191)
+  film_id     String    @btc_db.VarChar(191)
+  seat_number String    @btc_db.VarChar(10)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  deleted_at  DateTime?
+
+  user mst_user @relation(fields: [user_id], references: [id])
+  film film     @relation(fields: [film_id], references: [id])
+
+  @@unique([film_id, seat_number])
+  @@unique([film_id, user_id])
+  @@map("bookings")
+}
+
+model mst_log_user {
+  id          String   @id @default(uuid())
+  user_id     String   @btc_db.VarChar(191)
+  action      String   @btc_db.VarChar(100)
+  description String?  @btc_db.Text
+  created_at  DateTime @default(now())
+
+  user mst_user @relation(fields: [user_id], references: [id])
+
+  @@index([user_id])
+  @@map("mst_log_users")
+}

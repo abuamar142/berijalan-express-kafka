@@ -1,0 +1,2 @@
+export const PASSWORD_RESET_TOKEN_EXPIRY_HOURS = 6
+export const OTP_EXIPRY_MINUTE = 1
